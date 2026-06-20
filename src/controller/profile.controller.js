@@ -1,11 +1,11 @@
 import { UserProfile } from "../model/profile.model.js";
-import {ApiError} from "../utils/apiError.js"
+import { ApiError } from "../utils/apiError.js"
 import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiResponse } from "../utils/apiResponse.js"
 
 
-const createProfile = asyncHandler(async(req, res) => {
-    const {bio, headline, skills, projects, experience, education, socialLinks, resume, location} = req.body;
+const createProfile = asyncHandler(async (req, res) => {
+    const { bio, headline, skills, projects, experience, education, socialLinks, location } = req.body;
 
     const existingProfile = await UserProfile.findOne({
         userId: req.user.userId
@@ -15,7 +15,7 @@ const createProfile = asyncHandler(async(req, res) => {
         throw new ApiError(400, "Profile Already Exists");
     }
 
-    if(!bio || !headline) {
+    if (!bio || !headline) {
         throw new ApiError(400, "Bio and headline are required");
     }
 
@@ -28,16 +28,59 @@ const createProfile = asyncHandler(async(req, res) => {
         projects: projects || [],
         experience: experience || [],
         socialLinks: socialLinks || {},
-        resume: resume || {},
         location: location || {},
     })
 
     return res.status(201)
-    .json(
-        new ApiResponse(201, profile, "Profile Created Successfully")
+        .json(
+            new ApiResponse(201, profile, "Profile Created Successfully")
+        )
+})
+
+const updateProfile = asyncHandler(async (req, res) => {
+    const { bio, headline, skills, projects, experience, education, socialLinks, location } = req.body || {};
+
+    const userId = req.user.userId;
+
+    if (!userId) {
+        throw new ApiError(400, "UnAuthorized Access Denied");
+    }
+
+    const updateData = {};
+
+    if (bio !== undefined) updateData.bio = bio;
+    if (headline !== undefined) updateData.headline = headline;
+    if (skills !== undefined) updateData.skills = skills;
+    if (projects !== undefined) updateData.projects = projects;
+    if (experience !== undefined) updateData.experience = experience;
+    if (education !== undefined) updateData.education = education;
+    if (socialLinks !== undefined) updateData.socialLinks = socialLinks;
+    if (location !== undefined) updateData.location = location;
+
+    if(Object.keys(updateData).length == 0) {
+        throw new ApiError(400, "At Least One Field Are Required To update")
+    }
+
+    const profile = await UserProfile.findOneAndUpdate(
+        { userId },
+        updateData,
+        {
+            new: true,
+            runValidators: true,
+        }
     )
+
+    if (!profile) {
+        throw new ApiError(404, "Profile Not Found");
+    }
+
+    return res.status(200)
+        .json(
+            new ApiResponse(200, profile, "Profile Updated Successfully")
+        )
 })
 
 export {
-    createProfile
+    createProfile,
+    updateProfile
 }
