@@ -2,6 +2,7 @@ import { UserProfile } from "../model/profile.model.js";
 import { ApiError } from "../utils/apiError.js"
 import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiResponse } from "../utils/apiResponse.js"
+import mongoose from "mongoose";
 
 
 const createProfile = asyncHandler(async (req, res) => {
@@ -117,9 +118,29 @@ const fetchProfile = asyncHandler(async (req, res) => {
         new ApiResponse(200, profile, "Profile Fetched Successfully")
     )
 })
+
+const specificProfile = asyncHandler(async (req, res) => {
+    const { profileId } = req.params;
+
+    if(!profileId || !mongoose.isValidObjectId(profileId)) {
+        throw new ApiError(400, "Invalid ProfileID");
+    }
+
+    const profile = await UserProfile.findById(profileId);
+
+    if(!profile) {
+        throw new ApiError(404, "Profile Not Found");
+    }
+
+    return res.status(200)
+    .json(
+        new ApiResponse(200, profile, "Profile Fetched Successfully")
+    )
+})
 export {
     createProfile,
     updateProfile,
     deleteProfile,
-    fetchProfile
+    fetchProfile,
+    specificProfile
 }
