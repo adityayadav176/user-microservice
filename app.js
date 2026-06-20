@@ -27,4 +27,10 @@ app.get("/mongo", (req, res) => {
     return res.status(500).send("MongoDB Not Connected");
 });
 
+//route import 
+import ProfileRouter from "./src/routes/profile.route.js"
+
+// route declartion
+app.use("/api/v1/profile", ProfileRouter);
+
 export { app }
