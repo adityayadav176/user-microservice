@@ -1,6 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import fs from "fs"
-import { ApiError } from "./apiError";
+import { ApiError } from "./apiError.js";
 import dotenv from "dotenv"
 
 dotenv.config();
@@ -18,7 +18,8 @@ const uploadOnCloudinary = async(localFilePath) => {
      }
  
      const response = await cloudinary.uploader.upload(localFilePath, {
-         resource_type: "auto"
+         resource_type: "raw",
+         folder: "resume"
      })
  
      if(fs.existsSync(localFilePath)) {

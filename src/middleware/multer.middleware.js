@@ -13,6 +13,21 @@ const storage = multer.diskStorage({
     },
 });
 
+const fileFilter = (req, file, cb) => {
+    if(file.mimetype === "application/pdf") {
+        cb(null, true);
+    } else {
+        cb(
+            new Error("Only PDF Resumes Are Allowed"),
+            false
+        );
+    }
+};
+
 export const upload = multer({
-    storage
+    storage,
+    fileFilter,
+    limits: {
+        fileSize: 5 * 1024 * 1024
+    }
 });

@@ -3,6 +3,7 @@ import { ApiError } from "../utils/apiError.js"
 import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiResponse } from "../utils/apiResponse.js"
 import mongoose from "mongoose";
+import { uploadOnCloudinary } from "../utils/cloudinary.js";
 
 
 const createProfile = asyncHandler(async (req, res) => {
@@ -138,16 +139,46 @@ const specificProfile = asyncHandler(async (req, res) => {
     )
 })
 
-const addResume = asyncHandler(async (req, res) => {
-    
-})
-
 const uploadResume = asyncHandler(async (req, res) => {
+    const userId = req.user.userId;
 
-})
+    if(!userId) {
+        throw new ApiError(401, "Unauthorized Access Denied");
+    }
 
-const updateResume = asyncHandler(async (req, res) => {
+    const resumeLocalPath = req.file?.path;
 
+    if(!resumeLocalPath) {
+        throw new ApiError(400, "Resume File Is Required");
+    }
+
+    const uploadedResume = await uploadOnCloudinary(resumeLocalPath);
+
+    if(!uploadedResume) {
+        throw new ApiError(500, "Internal Server Error While Uploading Resume Plz Try Again After Some Time");
+    }
+
+    const profile = await UserProfile.findOneAndUpdate(
+        {userId},
+        {
+            resume: {
+                url: uploadedResume.secure_url,
+                public_id: uploadedResume.public_id
+            }
+        },
+        {
+            returnDocument: true
+        }
+    )
+
+    if(!profile) {
+        throw new ApiError(404, "Profile Not Found");
+    }
+
+    return res.status(200)
+    .json(
+        new ApiResponse(200, profile, "Resume Uploaded Successfully")
+    )
 })
 
 const deleteResume = asyncHandler(async (req, res) => {
@@ -162,5 +193,6 @@ export {
     updateProfile,
     deleteProfile,
     fetchProfile,
-    specificProfile
+    specificProfile,
+    uploadResume
 }
