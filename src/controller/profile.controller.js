@@ -137,6 +137,26 @@ const specificProfile = asyncHandler(async (req, res) => {
         new ApiResponse(200, profile, "Profile Fetched Successfully")
     )
 })
+
+const addResume = asyncHandler(async (req, res) => {
+    
+})
+
+const uploadResume = asyncHandler(async (req, res) => {
+
+})
+
+const updateResume = asyncHandler(async (req, res) => {
+
+})
+
+const deleteResume = asyncHandler(async (req, res) => {
+
+})
+
+const searchProfiles = asyncHandler(async (req, res) => {
+    
+})
 export {
     createProfile,
     updateProfile,
