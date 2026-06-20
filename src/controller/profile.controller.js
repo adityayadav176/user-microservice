@@ -4,6 +4,7 @@ import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiResponse } from "../utils/apiResponse.js"
 import mongoose from "mongoose";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import cloudinary from "cloudinary"
 
 
 const createProfile = asyncHandler(async (req, res) => {
@@ -182,7 +183,40 @@ const uploadResume = asyncHandler(async (req, res) => {
 })
 
 const deleteResume = asyncHandler(async (req, res) => {
+    const userId = req.user.userId;
 
+    if(!userId) {
+        throw new ApiError(401, "Unauthorized Access Denied");
+    }
+
+    const profile = await UserProfile.findOne({userId});
+
+    if(!profile) {
+        throw new ApiError(400, "profile Not Found");
+    }
+
+    if(!profile?.resume?.public_id) {
+        throw new ApiError(404, "Resume Not Found");
+    }
+
+    await cloudinary.uploader.destroy(
+        profile.resume.public_id,
+        {
+            resource_type: "raw"
+        }
+    )
+
+    profile.resume = {
+        url: "",
+        public_id: ""
+    }
+
+    await profile.save()
+
+    return res.status(200)
+    .json(
+        new ApiResponse(200, {}, "Resume Deleted Successfully")
+    )
 })
 
 const searchProfiles = asyncHandler(async (req, res) => {
@@ -194,5 +228,6 @@ export {
     deleteProfile,
     fetchProfile,
     specificProfile,
-    uploadResume
+    uploadResume,
+    deleteResume
 }
