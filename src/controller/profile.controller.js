@@ -80,7 +80,26 @@ const updateProfile = asyncHandler(async (req, res) => {
         )
 })
 
+const deleteProfile = asyncHandler(async (req, res) => {
+    const userId = req.user.userId;
+
+    if(!userId) {
+        throw new ApiError(401, "Unauthorized Access Denied");
+    }
+
+    const profile = await UserProfile.findOneAndDelete({userId: userId});
+
+    if(!profile) {
+        throw new ApiError(404, "Profile Not Found");
+    }
+
+    return res.status(200)
+    .json(
+        new ApiResponse(200, null, "Profile Deleted Successfully")
+    )
+})
 export {
     createProfile,
-    updateProfile
+    updateProfile,
+    deleteProfile
 }
