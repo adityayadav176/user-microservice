@@ -322,6 +322,62 @@ const searchProfiles = asyncHandler(async (req, res) => {
         )
 })
 
+const getProfileById = asyncHandler(async (req, res) => {
+    const { profileId } = req.params;
+
+    if(!profileId || !mongoose.isValidObjectId(profileId)) {
+        throw new ApiError(400, "Invalid ProfileId")
+    }
+ 
+    const profile = await UserProfile.aggregate([
+        {
+            $match: {
+                _id: new mongoose.Types.ObjectId(profileId)
+            }
+        },
+        {
+            $lookup: {
+                from: "users",
+                localField: "userId",
+                foreignField: "_id",
+                as: "user"
+            }
+        },
+        {
+            $unwind: "$user"
+        },
+        {
+            $project: {
+                bio: 1,
+                headline: 1,
+                skills: 1,
+                projects: 1,
+                experience: 1,
+                education: 1,
+                resume: 1,
+                location: 1,
+                socialLinks: 1,
+                profileCompletion: 1,
+
+                username: "$user.name",
+                avatar: "$user.avatar",
+                email: "$user.email"
+            }
+        }
+    ]);
+
+    if (!profile.length) {
+        throw new ApiError(404, "Profile not found");
+    }
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            profile[0],
+            "Profile fetched successfully"
+        )
+    );
+});
 export {
     createProfile,
     updateProfile,
@@ -330,5 +386,6 @@ export {
     specificProfile,
     uploadResume,
     deleteResume,
-    searchProfiles
+    searchProfiles,
+    getProfileById
 }
