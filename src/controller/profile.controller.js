@@ -360,8 +360,7 @@ const getProfileById = asyncHandler(async (req, res) => {
                 profileCompletion: 1,
 
                 username: "$user.name",
-                avatar: "$user.avatar",
-                email: "$user.email"
+                avatar: "$user.avatar"
             }
         }
     ]);
