@@ -60,7 +60,7 @@ const updateProfile = asyncHandler(async (req, res) => {
     if (socialLinks !== undefined) updateData.socialLinks = socialLinks;
     if (location !== undefined) updateData.location = location;
 
-    if(Object.keys(updateData).length == 0) {
+    if (Object.keys(updateData).length == 0) {
         throw new ApiError(400, "At Least One Field Are Required To update")
     }
 
@@ -86,81 +86,81 @@ const updateProfile = asyncHandler(async (req, res) => {
 const deleteProfile = asyncHandler(async (req, res) => {
     const userId = req.user.userId;
 
-    if(!userId) {
+    if (!userId) {
         throw new ApiError(401, "Unauthorized Access Denied");
     }
 
-    const profile = await UserProfile.findOneAndDelete({userId: userId});
+    const profile = await UserProfile.findOneAndDelete({ userId: userId });
 
-    if(!profile) {
+    if (!profile) {
         throw new ApiError(404, "Profile Not Found");
     }
 
     return res.status(200)
-    .json(
-        new ApiResponse(200, null, "Profile Deleted Successfully")
-    )
+        .json(
+            new ApiResponse(200, null, "Profile Deleted Successfully")
+        )
 })
 
 const fetchProfile = asyncHandler(async (req, res) => {
     const userId = req.user.userId;
 
-    if(!userId) {
+    if (!userId) {
         throw new ApiError(401, "Unauthorized Access Denied");
     }
 
-    const profile = await UserProfile.findOne({userId});
+    const profile = await UserProfile.findOne({ userId });
 
-    if(!profile) {
+    if (!profile) {
         throw new ApiError(404, "Profile Not Found");
     }
 
     return res.status(200)
-    .json(
-        new ApiResponse(200, profile, "Profile Fetched Successfully")
-    )
+        .json(
+            new ApiResponse(200, profile, "Profile Fetched Successfully")
+        )
 })
 
 const specificProfile = asyncHandler(async (req, res) => {
     const { profileId } = req.params;
 
-    if(!profileId || !mongoose.isValidObjectId(profileId)) {
+    if (!profileId || !mongoose.isValidObjectId(profileId)) {
         throw new ApiError(400, "Invalid ProfileID");
     }
 
     const profile = await UserProfile.findById(profileId);
 
-    if(!profile) {
+    if (!profile) {
         throw new ApiError(404, "Profile Not Found");
     }
 
     return res.status(200)
-    .json(
-        new ApiResponse(200, profile, "Profile Fetched Successfully")
-    )
+        .json(
+            new ApiResponse(200, profile, "Profile Fetched Successfully")
+        )
 })
 
 const uploadResume = asyncHandler(async (req, res) => {
     const userId = req.user.userId;
 
-    if(!userId) {
+    if (!userId) {
         throw new ApiError(401, "Unauthorized Access Denied");
     }
 
     const resumeLocalPath = req.file?.path;
 
-    if(!resumeLocalPath) {
+    if (!resumeLocalPath) {
         throw new ApiError(400, "Resume File Is Required");
     }
 
     const uploadedResume = await uploadOnCloudinary(resumeLocalPath);
 
-    if(!uploadedResume) {
+    if (!uploadedResume) {
         throw new ApiError(500, "Internal Server Error While Uploading Resume Plz Try Again After Some Time");
     }
 
     const profile = await UserProfile.findOneAndUpdate(
-        {userId},
+        { userId },
         {
             resume: {
                 url: uploadedResume.secure_url,
@@ -172,30 +172,30 @@ const uploadResume = asyncHandler(async (req, res) => {
         }
     )
 
-    if(!profile) {
+    if (!profile) {
         throw new ApiError(404, "Profile Not Found");
     }
 
     return res.status(200)
-    .json(
-        new ApiResponse(200, profile, "Resume Uploaded Successfully")
-    )
+        .json(
+            new ApiResponse(200, profile, "Resume Uploaded Successfully")
+        )
 })
 
 const deleteResume = asyncHandler(async (req, res) => {
     const userId = req.user.userId;
 
-    if(!userId) {
+    if (!userId) {
         throw new ApiError(401, "Unauthorized Access Denied");
     }
 
-    const profile = await UserProfile.findOne({userId});
+    const profile = await UserProfile.findOne({ userId });
 
-    if(!profile) {
+    if (!profile) {
         throw new ApiError(400, "profile Not Found");
     }
 
-    if(!profile?.resume?.public_id) {
+    if (!profile?.resume?.public_id) {
         throw new ApiError(404, "Resume Not Found");
     }
 
@@ -214,14 +214,114 @@ const deleteResume = asyncHandler(async (req, res) => {
     await profile.save()
 
     return res.status(200)
-    .json(
-        new ApiResponse(200, {}, "Resume Deleted Successfully")
-    )
+        .json(
+            new ApiResponse(200, {}, "Resume Deleted Successfully")
+        )
 })
 
 const searchProfiles = asyncHandler(async (req, res) => {
-    
+    const { q } = req.query;
+
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    if (!q?.trim()) {
+        throw new ApiError(400, "Search Query Required");
+    }
+
+    const result = await UserProfile.aggregate([
+        {
+            $match: {
+                $text: {
+                    $search: q
+                }
+            }
+        },
+        {
+            $lookup: {
+                from: "users",
+                localField: "userId",
+                foreignField: "_id",
+                as: "user"
+            }
+        },
+        {
+            $unwind: "$user"
+        },
+        {
+            $addFields: {
+                score: {
+                    $meta: "textScore"
+                }
+            }
+        },
+        {
+            $sort: {
+                score: {
+                    $meta: "textScore"
+                }
+            }
+        },
+        {
+            $facet: {
+                users: [
+                    { $skip: skip },
+                    { $limit: limit },
+                    {
+                        $project: {
+                            _id: 1,
+                            headline: 1,
+                            skills: 1,
+                            location: 1,
+                            profileCompletion: 1,
+
+                            username: "$user.name",
+                            avatar: "$user.avatar"
+                        }
+                    }
+                ],
+                metadata: [
+                    {
+                        $count: "totalItems"
+                    }
+                ]
+            }
+        }
+    ]);
+
+    const users = result[0].users || [];
+    const totalItems = result[0].metadata[0]?.totalItems || 0;
+    const totalPages = Math.ceil(totalItems / limit);
+
+    if (page > totalPages && totalItems > 0) {
+        throw new ApiError(400, "Page does not exist");
+    }
+
+    if (page < 1 || limit < 1) {
+        throw new ApiError(400, "Invalid page or limit");
+    }
+
+    return res.status(200)
+        .json(
+            new ApiResponse(
+                200,
+                {
+                    users,
+                    pagination: {
+                        page,
+                        limit,
+                        totalItems,
+                        totalPages,
+                        hasNextPage: page < totalPages,
+                        hasPrevPage: page > 1
+                    }
+                },
+                "Users Fetched Successfully"
+            )
+        )
 })
+
 export {
     createProfile,
     updateProfile,
@@ -229,5 +329,6 @@ export {
     fetchProfile,
     specificProfile,
     uploadResume,
-    deleteResume
+    deleteResume,
+    searchProfiles
 }

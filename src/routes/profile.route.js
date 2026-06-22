@@ -1,6 +1,6 @@
 import {Router} from "express";
 import { verifyJWT } from "../middleware/verifyJwt.middleware.js";
-import { createProfile, deleteProfile, deleteResume, fetchProfile, specificProfile, updateProfile, uploadResume } from "../controller/profile.controller.js";
+import { createProfile, deleteProfile, deleteResume, fetchProfile, searchProfiles, specificProfile, updateProfile, uploadResume } from "../controller/profile.controller.js";
 import { upload } from "../middleware/multer.middleware.js";
 
 const router = Router()
@@ -12,4 +12,5 @@ router.get("/me", verifyJWT, fetchProfile);
 router.get("/userProfile/:profileId", verifyJWT, specificProfile);
 router.patch("/resume/upload", verifyJWT, upload.single("resume"), uploadResume);
 router.delete("/resume/delete", verifyJWT, deleteResume);
+router.get("/search", verifyJWT, searchProfiles);
 export default router;

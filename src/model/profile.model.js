@@ -70,5 +70,13 @@ const userProfileSchema = new Schema({
 
 }, { timestamps: true })
 
-userProfileSchema.index({skills: 1});
+userProfileSchema.index({
+    bio: "text",
+    headline: "text",
+    skills: "text",
+    "education.degree": "text",
+    "education.institute": "text",
+    "location.city": "text",
+    "location.country": "text"
+});
 export const UserProfile = mongoose.model("UserProfile", userProfileSchema);
